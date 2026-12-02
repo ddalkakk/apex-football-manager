@@ -12,11 +12,11 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Club, Fixture, GameState, Player } from '../../types/game';
-import { DIVISION_NAMES, POSITION_COLORS, POSITION_GROUP } from '../../data/constants';
+import { DIVISION_NAMES } from '../../data/constants';
 import { formatMoney } from '../../engine/attributes';
 import { getSortedStandings } from '../../engine/simulation';
 import { ClubBadge } from '../shared/ClubBadge';
-import { PlayerAvatar } from '../shared/PlayerAvatar';
+import { PopOutPlayerCard } from '../shared/PopOutPlayerCard';
 
 interface DashboardViewProps {
   state: GameState;
@@ -406,51 +406,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          {/* Key Players */}
+          {/* Key Players — 3D Pop-Out Cards */}
           <div className="panel-card rounded-2xl p-4">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <Sparkles size={15} className="text-amber-400" /> 팀 핵심 선수
+                <Sparkles size={15} className="text-amber-500" /> 팀 핵심 선수 (3D 팝아웃 카드)
               </h3>
               <button
                 onClick={() => onNavigate('squad')}
-                className="text-xs text-slate-400 hover:text-emerald-400"
+                className="text-xs text-slate-400 hover:text-emerald-500 cursor-pointer"
               >
                 스쿼드
               </button>
             </div>
-            <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-3">
               {topPerformers.map((p) => (
-                <button
+                <PopOutPlayerCard
                   key={p.id}
+                  player={p}
+                  club={userClub}
                   onClick={() => onSelectPlayer(p.id)}
-                  className="w-full flex items-center justify-between p-2 rounded-xl bg-slate-900/60 hover:bg-slate-800/80 border border-slate-800/80 transition-colors text-left"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <PlayerAvatar appearance={p.appearance} club={userClub} size={36} />
-                    <div className="min-w-0">
-                      <div className="text-xs font-bold text-white truncate">{p.name}</div>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span
-                          className={`px-1.5 py-0.2 text-[10px] font-bold rounded border ${
-                            POSITION_COLORS[POSITION_GROUP[p.position]]
-                          }`}
-                        >
-                          {p.position}
-                        </span>
-                        <span className="text-[11px] text-slate-400 tabular-nums">
-                          {p.seasonStats.goals}G {p.seasonStats.assists}A
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-sm font-black text-emerald-400 tabular-nums">{p.ovr}</div>
-                    <div className="text-[10px] text-slate-400 tabular-nums">
-                      평점 {p.seasonStats.avgRating > 0 ? p.seasonStats.avgRating.toFixed(1) : '-'}
-                    </div>
-                  </div>
-                </button>
+                  subtitle={`${p.seasonStats.goals}G ${p.seasonStats.assists}A`}
+                />
               ))}
             </div>
           </div>

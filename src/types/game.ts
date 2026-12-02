@@ -79,6 +79,7 @@ export interface PlayerAppearance {
   beardStyle: number; // 0..4 (0 = none)
   eyebrowStyle: number; // 0..2
   customAvatarUrl?: string;
+  realSearchName?: string;
 }
 
 export type TrainingFocus =
@@ -247,6 +248,7 @@ export interface SeasonHistoryEntry {
 export interface GameState {
   version: number;
   clubCreatedAt: number;
+  managerName: string;
   season: number;
   week: number;
   totalWeeks: number;

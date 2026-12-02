@@ -8,6 +8,9 @@ import {
   Save,
   Wallet,
   Sparkles,
+  Sun,
+  Moon,
+  Pencil,
 } from 'lucide-react';
 import {
   ClubFacilities,
@@ -21,7 +24,7 @@ import {
 } from './types/game';
 import { DIVISION_NAMES } from './data/constants';
 import { formatMoney } from './engine/attributes';
-import { autoPickLineup, createNewGame } from './engine/worldGenerator';
+import { autoPickLineup, createNewGame, NewGameConfig } from './engine/worldGenerator';
 import {
   advanceToNextSeason,
   buyPlayer,
@@ -37,6 +40,7 @@ import { ClubBadge } from './components/shared/ClubBadge';
 import { PlayerDetailModal } from './components/shared/PlayerDetailModal';
 import { SeasonEndModal } from './components/shared/SeasonEndModal';
 import { SaveLoadModal } from './components/shared/SaveLoadModal';
+import { ManagerOnboardingModal } from './components/shared/ManagerOnboardingModal';
 import { DashboardView } from './components/views/DashboardView';
 import { SquadTacticsView } from './components/views/SquadTacticsView';
 import { TrainingAcademyView } from './components/views/TrainingAcademyView';
@@ -45,12 +49,45 @@ import { MatchDayView } from './components/views/MatchDayView';
 
 type NavTab = 'dashboard' | 'squad' | 'training' | 'league' | 'match';
 
+const THEME_KEY = 'apex_fm_theme';
+
 export default function App() {
-  const [state, setState] = useState<GameState>(() => loadAutosave() ?? createNewGame());
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      return saved === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  const [onboardingMode, setOnboardingMode] = useState<'new' | 'edit' | null>(() => {
+    const existing = loadAutosave();
+    // Show manager appointment onboarding for brand-new players or old v1 saves
+    return !existing || (existing.version ?? 1) < 2 ? 'new' : null;
+  });
+
+  const [state, setState] = useState<GameState>(() => {
+    const existing = loadAutosave();
+    if (existing && (existing.version ?? 1) >= 2) {
+      return { ...existing, managerName: existing.managerName || '감독' };
+    }
+    return createNewGame();
+  });
+
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [showSeasonEndModal, setShowSeasonEndModal] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // ignore
+    }
+  }, [theme]);
 
   useEffect(() => {
     saveAutosave(state);
@@ -258,9 +295,38 @@ export default function App() {
   };
 
   const handleNewGame = (clubName: string) => {
-    const fresh = createNewGame(clubName);
+    const fresh = createNewGame({ clubName, managerName: state.managerName });
     setState(fresh);
     setActiveTab('dashboard');
+  };
+
+  const handleConfirmOnboarding = (config: Required<NewGameConfig>) => {
+    if (onboardingMode === 'new') {
+      const fresh = createNewGame(config);
+      setState(fresh);
+      setActiveTab('dashboard');
+    } else {
+      setState((prev) => {
+        const club = prev.clubs[prev.userClubId];
+        return {
+          ...prev,
+          managerName: config.managerName,
+          clubs: {
+            ...prev.clubs,
+            [club.id]: {
+              ...club,
+              name: config.clubName,
+              shortName: config.shortName,
+              primaryColor: config.primaryColor,
+              secondaryColor: config.secondaryColor,
+              accentColor: config.accentColor,
+              kitPattern: config.kitPattern,
+            },
+          },
+        };
+      });
+    }
+    setOnboardingMode(null);
   };
 
   const selectedPlayer = selectedPlayerId ? state.players[selectedPlayerId] : null;
@@ -282,25 +348,40 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0B1120] text-slate-100 flex flex-col">
+    <div className="daylight-shell min-h-screen flex flex-col">
       {/* Top Global Header */}
-      <header className="sticky top-0 z-30 bg-[#0B1120]/90 backdrop-blur-md border-b border-slate-800/80 px-4 lg:px-6 py-3">
+      <header className="sticky top-0 z-30 bg-white/88 dark:bg-[#0B1120]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 px-4 lg:px-6 py-3 shadow-xs">
         <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <ClubBadge club={userClub} size={38} />
+            <button
+              onClick={() => setOnboardingMode('edit')}
+              className="group relative cursor-pointer transition-transform hover:scale-105"
+              title="감독 및 구단 정보 수정"
+            >
+              <ClubBadge club={userClub} size={40} />
+            </button>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm sm:text-base font-black text-white tracking-tight">{userClub.name}</h1>
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[10px] font-bold text-emerald-400">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-sm sm:text-base font-black text-slate-900 dark:text-white tracking-tight">
+                  {userClub.name}
+                </h1>
+                <button
+                  onClick={() => setOnboardingMode('edit')}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/12 border border-emerald-500/30 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 transition-colors cursor-pointer"
+                  title="감독명 · 구단명 변경"
+                >
+                  {state.managerName} 감독 <Pencil size={9} />
+                </button>
+                <span className="hidden md:inline-block px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-600 dark:text-emerald-400">
                   {DIVISION_NAMES[userClub.division]}
                 </span>
               </div>
-              <div className="flex items-center gap-2.5 text-[11px] text-slate-400 tabular-nums">
+              <div className="flex items-center gap-2.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">
                 <span>
                   Season {state.season} · Round {state.week}/{state.totalWeeks}
                 </span>
                 <span>·</span>
-                <span className="inline-flex items-center gap-1 text-emerald-400 font-bold">
+                <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">
                   <Wallet size={12} /> {formatMoney(userClub.budget)}
                 </span>
               </div>
@@ -309,14 +390,21 @@ export default function App() {
 
           <div className="flex items-center gap-2">
             <button
+              onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+              className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-slate-700 dark:text-amber-300 transition-colors cursor-pointer"
+              title={theme === 'light' ? '다크 모드로 전환' : '라이트 모드로 전환'}
+            >
+              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
+            </button>
+            <button
               onClick={() => setShowSaveModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer"
             >
               <Save size={14} /> 저장 / 설정
             </button>
             <button
               onClick={handlePrimaryAction}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white keep-white font-extrabold text-xs shadow-lg shadow-emerald-600/20 transition-all cursor-pointer"
             >
               {state.phase === 'WEEK_PREP' ? (
                 <>
@@ -324,7 +412,7 @@ export default function App() {
                 </>
               ) : state.phase === 'MATCH_DAY' ? (
                 <>
-                  <Play size={14} className="fill-slate-950" /> 경기 시작
+                  <Play size={14} className="fill-white" /> 경기 시작
                 </>
               ) : (
                 <>
@@ -486,11 +574,21 @@ export default function App() {
         <SaveLoadModal
           state={state}
           onLoadState={(loaded) => {
-            setState(loaded);
+            setState({ ...loaded, managerName: loaded.managerName || '감독' });
             setActiveTab('dashboard');
           }}
           onNewGame={handleNewGame}
           onClose={() => setShowSaveModal(false)}
+        />
+      )}
+
+      {onboardingMode && (
+        <ManagerOnboardingModal
+          mode={onboardingMode}
+          initialManagerName={state.managerName}
+          initialClub={onboardingMode === 'edit' ? userClub : undefined}
+          onConfirm={handleConfirmOnboarding}
+          onClose={onboardingMode === 'edit' ? () => setOnboardingMode(null) : undefined}
         />
       )}
     </div>

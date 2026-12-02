@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Club, PlayerAppearance } from '../../types/game';
+import { fetchPlayerPhoto, getCachedPlayerPhoto, ResolvedPlayerPhoto } from '../../engine/photoService';
 
 interface PlayerAvatarProps {
   appearance: PlayerAppearance;
   club?: Pick<Club, 'primaryColor' | 'secondaryColor' | 'accentColor'>;
   size?: number;
   className?: string;
+  preferCutout?: boolean; // when true, renders transparent cutout nicely without circle crop if available
 }
 
 export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
@@ -13,20 +15,69 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
   club,
   size = 48,
   className = '',
+  preferCutout = false,
 }) => {
-  if (appearance.customAvatarUrl) {
+  const [photo, setPhoto] = useState<ResolvedPlayerPhoto | null>(() => {
+    if (appearance.customAvatarUrl) {
+      return { url: appearance.customAvatarUrl, isCutout: false };
+    }
+    const cached = getCachedPlayerPhoto(appearance.realSearchName);
+    return cached ?? null;
+  });
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+    if (appearance.customAvatarUrl) {
+      setPhoto({ url: appearance.customAvatarUrl, isCutout: false });
+      return;
+    }
+    if (!appearance.realSearchName) {
+      setPhoto(null);
+      return;
+    }
+    const cached = getCachedPlayerPhoto(appearance.realSearchName);
+    if (cached !== undefined) {
+      setPhoto(cached);
+      return;
+    }
+    let mounted = true;
+    fetchPlayerPhoto(appearance.realSearchName).then((res) => {
+      if (mounted) setPhoto(res);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [appearance.customAvatarUrl, appearance.realSearchName]);
+
+  if (photo && !imgError) {
+    if (preferCutout && photo.isCutout) {
+      return (
+        <img
+          src={photo.url}
+          alt={appearance.realSearchName ?? 'Player'}
+          width={size}
+          height={size}
+          onError={() => setImgError(true)}
+          className={`object-contain object-bottom shrink-0 select-none pointer-events-none ${className}`}
+          style={{ width: size, height: size }}
+        />
+      );
+    }
     return (
       <img
-        src={appearance.customAvatarUrl}
-        alt="Player"
+        src={photo.url}
+        alt={appearance.realSearchName ?? 'Player'}
         width={size}
         height={size}
-        className={`rounded-full object-cover border border-slate-700 bg-slate-900 shrink-0 ${className}`}
+        onError={() => setImgError(true)}
+        className={`rounded-full object-cover object-top border border-slate-300 dark:border-slate-700 bg-slate-200 dark:bg-slate-900 shrink-0 ${className}`}
+        style={{ width: size, height: size }}
       />
     );
   }
 
-  const jerseyPrimary = club?.primaryColor ?? '#10b981';
+  const jerseyPrimary = club?.primaryColor ?? '#059669';
   const jerseyAccent = club?.accentColor ?? '#fbbf24';
   const { skinTone, hairColor, hairStyle, beardStyle, eyebrowStyle } = appearance;
 
@@ -35,7 +86,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
       width={size}
       height={size}
       viewBox="0 0 80 80"
-      className={`rounded-full shrink-0 border border-slate-700/80 bg-gradient-to-b from-slate-800 to-slate-950 ${className}`}
+      className={`rounded-full shrink-0 border border-slate-300/80 dark:border-slate-700/80 bg-gradient-to-b from-slate-200 to-slate-300 dark:from-slate-800 dark:to-slate-950 ${className}`}
     >
       {/* Jersey shoulders */}
       <path d="M10 80 C12 62 24 56 40 56 C56 56 68 62 70 80 Z" fill={jerseyPrimary} />
@@ -83,7 +134,6 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
           <circle cx="55" cy="23" r="5" fill={hairColor} />
         </>
       )}
-      {/* hairStyle === 7 is buzz/shaved */}
       {hairStyle === 7 && (
         <path d="M24 26 C26 16 54 16 56 26 C48 21 32 21 24 26 Z" fill={hairColor} opacity="0.35" />
       )}

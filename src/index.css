@@ -1,18 +1,45 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   :root {
+    color-scheme: light;
+    --bg-canvas: #f4f6fa;
+    --bg-card: #ffffff;
+    --bg-card-end: #fafbfd;
+    --border-card: rgba(15, 23, 42, 0.09);
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+  }
+
+  html.dark {
     color-scheme: dark;
+    --bg-canvas: #090d16;
+    --bg-card: rgba(22, 31, 49, 0.92);
+    --bg-card-end: rgba(14, 21, 36, 0.96);
+    --border-card: rgba(51, 65, 85, 0.55);
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
   }
 
   body {
     font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #090d16;
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    overflow-x: hidden;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  html:not(.dark) body {
+    background-image:
+      radial-gradient(ellipse 90% 45% at 50% -10%, rgba(16, 185, 129, 0.09), transparent),
+      radial-gradient(ellipse 60% 35% at 95% 0%, rgba(14, 165, 233, 0.07), transparent);
+  }
+
+  html.dark body {
     background-image:
       radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.08), transparent),
       radial-gradient(ellipse 60% 40% at 100% 0%, rgba(56, 189, 248, 0.05), transparent);
-    color: #f1f5f9;
-    overflow-x: hidden;
   }
 }
 
@@ -20,43 +47,244 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom sleek dark scrollbars */
+/* Custom sleek scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #090d16;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #233047;
+  background: rgba(100, 116, 139, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #364a6e;
+  background: rgba(100, 116, 139, 0.55);
 }
 
-/* Elevated FM26/Sofascore-inspired surface card with top specular hairline */
+/* Daylight Stadium Editorial & Dark Surface Card */
 .panel-card {
-  background: linear-gradient(180deg, rgba(22, 31, 49, 0.92) 0%, rgba(14, 21, 36, 0.96) 100%);
-  border: 1px solid rgba(51, 65, 85, 0.5);
+  background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-card-end) 100%);
+  border: 1px solid var(--border-card);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.04),
+    0 12px 28px -16px rgba(15, 23, 42, 0.14);
+}
+
+html.dark .panel-card {
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.055),
     0 10px 28px -14px rgba(0, 0, 0, 0.72);
 }
 
-.panel-card-interactive {
-  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+/*
+ * Daylight Light Mode automatic legibility harmony for legacy dark-only utility classes
+ * inside non-pitch panels, so every view stays crisp and readable in Light Mode.
+ */
+html:not(.dark) .daylight-shell .text-white:not(.keep-white):not(.pitch-surface *) {
+  color: #0f172a;
+}
+html:not(.dark) .daylight-shell .text-slate-100:not(.keep-white):not(.pitch-surface *) {
+  color: #0f172a;
+}
+html:not(.dark) .daylight-shell .text-slate-200:not(.keep-white):not(.pitch-surface *) {
+  color: #1e293b;
+}
+html:not(.dark) .daylight-shell .text-slate-300:not(.keep-white):not(.pitch-surface *) {
+  color: #334155;
+}
+html:not(.dark) .daylight-shell .text-slate-400:not(.keep-white):not(.pitch-surface *) {
+  color: #64748b;
+}
+html:not(.dark) .daylight-shell .bg-slate-950\/90:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-950\/80:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-950\/75:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-950\/70:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-950:not(.pitch-surface *) {
+  background-color: #f1f5f9;
+}
+html:not(.dark) .daylight-shell .bg-slate-900\/90:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-900\/80:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-900\/75:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-900\/70:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-900\/60:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-900\/50:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-900\/40:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-900:not(.pitch-surface *) {
+  background-color: #f8fafc;
+}
+html:not(.dark) .daylight-shell .bg-slate-800:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-800\/80:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .bg-slate-800\/70:not(.pitch-surface *) {
+  background-color: #e2e8f0;
+}
+html:not(.dark) .daylight-shell .border-slate-800:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .border-slate-800\/90:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .border-slate-800\/80:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .border-slate-800\/70:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .border-slate-700:not(.pitch-surface *),
+html:not(.dark) .daylight-shell .border-slate-700\/80:not(.pitch-surface *) {
+  border-color: rgba(15, 23, 42, 0.11);
+}
+html:not(.dark) .daylight-shell .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(15, 23, 42, 0.07);
+}
+html:not(.dark) .daylight-shell .text-emerald-300:not(.keep-white):not(.pitch-surface *) {
+  color: #047857;
+}
+html:not(.dark) .daylight-shell .text-emerald-400:not(.keep-white):not(.pitch-surface *) {
+  color: #059669;
+}
+html:not(.dark) .daylight-shell .text-amber-300:not(.keep-white):not(.pitch-surface *) {
+  color: #b45309;
+}
+html:not(.dark) .daylight-shell .text-sky-300:not(.keep-white):not(.pitch-surface *),
+html:not(.dark) .daylight-shell .text-sky-400:not(.keep-white):not(.pitch-surface *) {
+  color: #0369a1;
+}
+html:not(.dark) .daylight-shell .text-violet-300:not(.keep-white):not(.pitch-surface *) {
+  color: #6d28d9;
+}
+html:not(.dark) .daylight-shell .text-rose-300:not(.keep-white):not(.pitch-surface *) {
+  color: #be123c;
 }
 
-.panel-card-interactive:hover {
-  border-color: rgba(16, 185, 129, 0.35);
-  box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
-    0 14px 32px -14px rgba(0, 0, 0, 0.85);
+/* ==================== KINETIC & 3D POP-OUT ANIMATIONS ==================== */
+
+.popout-stage {
+  perspective: 1000px;
+}
+
+.popout-card {
+  transform-style: preserve-3d;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+  will-change: transform;
+}
+
+.popout-subject {
+  transform: translate3d(0, 0, 28px);
+  transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.35s ease;
+  will-change: transform;
+}
+
+.popout-card:hover .popout-subject {
+  transform: translate3d(0, -14px, 56px) scale(1.13);
+  filter: drop-shadow(0 20px 18px rgba(15, 23, 42, 0.38));
+}
+
+.popout-badge {
+  transform: translate3d(0, 0, 34px);
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.popout-card:hover .popout-badge {
+  transform: translate3d(0, -4px, 64px) scale(1.06);
+}
+
+/* 3D Stadium Perspective Pitch */
+.pitch-3d-wrap {
+  perspective: 1200px;
+}
+
+.pitch-3d-board {
+  transform: rotateX(4.5deg);
+  transform-origin: center bottom;
+  box-shadow: 0 22px 38px -18px rgba(6, 78, 59, 0.45);
+}
+
+/* Tactile Spring Token Lift & Landing Ripple */
+@keyframes springTokenLift {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -62%) scale(1.22);
+  }
+  100% {
+    transform: translate(-50%, -55%) scale(1.14);
+  }
+}
+
+.animate-token-lift {
+  animation: springTokenLift 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes dropRipple {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.animate-drop-ripple {
+  animation: dropRipple 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Mechanical Scoreboard 3D Flip */
+@keyframes scoreFlip {
+  0% {
+    transform: perspective(400px) rotateX(-85deg) scale(1.25);
+    opacity: 0.2;
+  }
+  55% {
+    transform: perspective(400px) rotateX(16deg) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(400px) rotateX(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-score-flip {
+  animation: scoreFlip 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Broadcast Goal Pop-Out Celebration + Spark Burst */
+@keyframes goalScorerPop {
+  0% {
+    transform: translateY(48px) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    transform: translateY(-6px) scale(1.05);
+    opacity: 1;
+  }
+  82% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(18px) scale(0.95);
+    opacity: 0;
+  }
+}
+
+.animate-goal-pop {
+  animation: goalScorerPop 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sparkFly {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--tx), var(--ty)) scale(0.2) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+.animate-spark-fly {
+  animation: sparkFly 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Live pulsing status dot */
@@ -73,27 +301,4 @@
 
 .animate-live-dot {
   animation: livePulse 1.4s ease-in-out infinite;
-}
-
-@keyframes goalPop {
-  0% {
-    transform: scale(0.8);
-    opacity: 0;
-  }
-  20% {
-    transform: scale(1.04);
-    opacity: 1;
-  }
-  80% {
-    transform: scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(0.96);
-    opacity: 0;
-  }
-}
-
-.animate-goal-pop {
-  animation: goalPop 2.6s ease-out forwards;
 }

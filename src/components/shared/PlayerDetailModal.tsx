@@ -151,13 +151,13 @@ export const PlayerDetailModal: React.FC<PlayerDetailModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl bg-[#0f172a] border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="daylight-shell w-full max-w-4xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="relative bg-gradient-to-r from-slate-900 via-[#132038] to-slate-900 border-b border-slate-800 px-5 py-4 flex items-center justify-between gap-4">
+        <div className="relative bg-gradient-to-r from-emerald-50 via-white to-sky-50 dark:from-slate-900 dark:via-[#132038] dark:to-slate-900 border-b border-slate-200 dark:border-slate-800 px-5 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <PlayerAvatar appearance={player.appearance} club={club} size={64} />
+            <PlayerAvatar appearance={player.appearance} club={club} size={70} preferCutout />
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className={`px-2 py-0.5 text-[11px] font-bold rounded border ${POSITION_COLORS[posGroup]}`}>

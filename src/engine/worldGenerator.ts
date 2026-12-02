@@ -10,6 +10,7 @@ import {
   Position,
 } from '../types/game';
 import { FORMATIONS, NATIONALITIES, POSITION_GROUP, TRAIT_POOL } from '../data/constants';
+import { REAL_CLUB_SEEDS, RealPlayerSeed } from '../data/realFootballData';
 import { calculateMarketValue, calculateOVR, calculateWeeklyWage, getPositionFamiliarity } from './attributes';
 
 const NAME_POOLS: Record<string, { first: string[]; last: string[] }> = {
@@ -319,50 +320,6 @@ export function autoPickLineup(
   return { lineup, subs };
 }
 
-interface ClubSeed {
-  name: string;
-  shortName: string;
-  division: 1 | 2 | 3;
-  primaryColor: string;
-  secondaryColor: string;
-  accentColor: string;
-  kitPattern: 'solid' | 'stripes' | 'hoops' | 'sash';
-  reputation: number;
-  formation: FormationId;
-}
-
-const CLUB_SEEDS: ClubSeed[] = [
-  // Division 1 (Premier — 8 clubs)
-  { name: 'FC 서울 노바', shortName: 'SNV', division: 1, primaryColor: '#dc2626', secondaryColor: '#111827', accentColor: '#fbbf24', kitPattern: 'stripes', reputation: 86, formation: '4-3-3' },
-  { name: '로열 마드리드 시티', shortName: 'RMC', division: 1, primaryColor: '#f8fafc', secondaryColor: '#1e3a8a', accentColor: '#f59e0b', kitPattern: 'solid', reputation: 92, formation: '4-2-3-1' },
-  { name: '맨체스터 아펙스', shortName: 'MAP', division: 1, primaryColor: '#0284c7', secondaryColor: '#f8fafc', accentColor: '#38bdf8', kitPattern: 'solid', reputation: 90, formation: '4-3-3' },
-  { name: '바이에른 타이탄스', shortName: 'BYT', division: 1, primaryColor: '#b91c1c', secondaryColor: '#f8fafc', accentColor: '#fca5a5', kitPattern: 'sash', reputation: 89, formation: '4-2-3-1' },
-  { name: '파리 루미에르', shortName: 'PLM', division: 1, primaryColor: '#1d4ed8', secondaryColor: '#dc2626', accentColor: '#ffffff', kitPattern: 'stripes', reputation: 87, formation: '4-3-3' },
-  { name: '밀라노 네로아쭈리', shortName: 'MNA', division: 1, primaryColor: '#1e40af', secondaryColor: '#09090b', accentColor: '#facc15', kitPattern: 'stripes', reputation: 85, formation: '3-5-2' },
-  { name: '도쿄 스카이즈', shortName: 'TKS', division: 1, primaryColor: '#0f766e', secondaryColor: '#0f172a', accentColor: '#2dd4bf', kitPattern: 'hoops', reputation: 82, formation: '4-4-2' },
-  { name: '리버사이드 유나이티드', shortName: 'RVU', division: 1, primaryColor: '#991b1b', secondaryColor: '#fef2f2', accentColor: '#fbbf24', kitPattern: 'solid', reputation: 84, formation: '4-3-3' },
-
-  // Division 2 (Championship — 8 clubs)
-  { name: '부산 마린즈 FC', shortName: 'BSM', division: 2, primaryColor: '#0369a1', secondaryColor: '#f8fafc', accentColor: '#38bdf8', kitPattern: 'hoops', reputation: 72, formation: '4-2-3-1' },
-  { name: '발렌시아 솔라', shortName: 'VLS', division: 2, primaryColor: '#ea580c', secondaryColor: '#18181b', accentColor: '#fde047', kitPattern: 'sash', reputation: 74, formation: '4-4-2' },
-  { name: '리옹 아카데믹', shortName: 'LYA', division: 2, primaryColor: '#f8fafc', secondaryColor: '#2563eb', accentColor: '#ef4444', kitPattern: 'sash', reputation: 73, formation: '4-3-3' },
-  { name: '함부르크 노르트', shortName: 'HBN', division: 2, primaryColor: '#1d4ed8', secondaryColor: '#0f172a', accentColor: '#93c5fd', kitPattern: 'solid', reputation: 71, formation: '4-2-3-1' },
-  { name: '포르투 아틀란틱', shortName: 'PTA', division: 2, primaryColor: '#2563eb', secondaryColor: '#ffffff', accentColor: '#60a5fa', kitPattern: 'stripes', reputation: 75, formation: '4-3-3' },
-  { name: '암스테르담 영스타', shortName: 'AYS', division: 2, primaryColor: '#dc2626', secondaryColor: '#ffffff', accentColor: '#f87171', kitPattern: 'solid', reputation: 74, formation: '4-3-3' },
-  { name: '브라이튼 웨이브', shortName: 'BRW', division: 2, primaryColor: '#0284c7', secondaryColor: '#ffffff', accentColor: '#facc15', kitPattern: 'stripes', reputation: 70, formation: '3-5-2' },
-  { name: '오사카 피닉스', shortName: 'OSP', division: 2, primaryColor: '#be123c', secondaryColor: '#1e1b4b', accentColor: '#fda4af', kitPattern: 'solid', reputation: 69, formation: '4-4-2' },
-
-  // Division 3 (National — 8 clubs, user starts here!)
-  { name: '아펙스 유스 유나이티드', shortName: 'AYU', division: 3, primaryColor: '#10b981', secondaryColor: '#0f172a', accentColor: '#fbbf24', kitPattern: 'sash', reputation: 58, formation: '4-3-3' },
-  { name: '인천 하버 FC', shortName: 'ICH', division: 3, primaryColor: '#1d4ed8', secondaryColor: '#111827', accentColor: '#60a5fa', kitPattern: 'stripes', reputation: 57, formation: '4-4-2' },
-  { name: '대전 크라운즈', shortName: 'DJC', division: 3, primaryColor: '#7c2d12', secondaryColor: '#fef3c7', accentColor: '#f59e0b', kitPattern: 'solid', reputation: 56, formation: '4-2-3-1' },
-  { name: '세비야 아틀레티코 B', shortName: 'SVB', division: 3, primaryColor: '#dc2626', secondaryColor: '#f8fafc', accentColor: '#fbbf24', kitPattern: 'sash', reputation: 59, formation: '4-3-3' },
-  { name: '리즈 발키리', shortName: 'LZV', division: 3, primaryColor: '#f8fafc', secondaryColor: '#eab308', accentColor: '#2563eb', kitPattern: 'solid', reputation: 58, formation: '4-4-2' },
-  { name: '브레멘 리버', shortName: 'BMR', division: 3, primaryColor: '#15803d', secondaryColor: '#f8fafc', accentColor: '#86efac', kitPattern: 'hoops', reputation: 55, formation: '5-3-2' },
-  { name: '파르마 헤리티지', shortName: 'PMH', division: 3, primaryColor: '#eab308', secondaryColor: '#1e3a8a', accentColor: '#ffffff', kitPattern: 'hoops', reputation: 57, formation: '3-5-2' },
-  { name: '광주 피오니어', shortName: 'GJP', division: 3, primaryColor: '#ca8a04', secondaryColor: '#1c1917', accentColor: '#fde047', kitPattern: 'stripes', reputation: 54, formation: '4-3-3' },
-];
-
 const SQUAD_POSITIONS: Position[] = [
   'GK', 'GK',
   'CB', 'CB', 'CB', 'CB',
@@ -430,32 +387,70 @@ export function generateDivisionFixtures(
   return fixtures;
 }
 
-export function createNewGame(customClubName?: string): GameState {
+export interface NewGameConfig {
+  managerName?: string;
+  clubName?: string;
+  shortName?: string;
+  primaryColor?: string;
+  secondaryColor?: string;
+  accentColor?: string;
+  kitPattern?: 'solid' | 'stripes' | 'hoops' | 'sash';
+}
+
+function createRealSeededPlayer(clubId: string, seed: RealPlayerSeed, isUser: boolean): Player {
+  const p = generatePlayer({
+    clubId,
+    position: seed.position,
+    targetOvr: seed.ovr,
+    age: seed.age,
+    isYouth: seed.isYouth ?? false,
+    jerseyNumber: seed.jerseyNumber,
+    nationality: seed.nationality,
+  });
+  p.name = seed.name;
+  p.appearance.realSearchName = seed.realSearchName;
+  if (seed.potential) {
+    p.hidden.potential = Math.max(p.ovr, seed.potential);
+    p.marketValue = calculateMarketValue(p.ovr, p.hidden.potential, p.age);
+  }
+  if ((seed.isYouth || seed.age <= 20) && p.hidden.potential >= 86 && !p.traits.includes('원더키드')) {
+    p.traits.unshift('원더키드');
+  }
+  p.scoutedAccuracy = isUser ? 100 : randInt(45, 75);
+  return p;
+}
+
+export function createNewGame(config?: string | NewGameConfig): GameState {
+  const opts: NewGameConfig = typeof config === 'string' ? { clubName: config } : (config ?? {});
   const clubs: Record<string, Club> = {};
   const players: Record<string, Player> = {};
   let userClubId = '';
 
-  for (const seed of CLUB_SEEDS) {
+  for (const seed of REAL_CLUB_SEEDS) {
     const clubId = uid('club');
     const isUser = seed.shortName === 'AYU';
     if (isUser) userClubId = clubId;
 
-    const divBaseOvr = seed.division === 1 ? 76 : seed.division === 2 ? 66 : 57;
-    const clubName = isUser && customClubName?.trim() ? customClubName.trim() : seed.name;
+    const divBaseOvr = seed.division === 1 ? 82 : seed.division === 2 ? 76 : 67;
+    const clubName = isUser && opts.clubName?.trim() ? opts.clubName.trim() : seed.name;
+    const shortName =
+      isUser && opts.shortName?.trim()
+        ? opts.shortName.trim().toUpperCase().slice(0, 3)
+        : seed.shortName;
 
     const club: Club = {
       id: clubId,
       name: clubName,
-      shortName: seed.shortName,
+      shortName,
       division: seed.division,
-      primaryColor: seed.primaryColor,
-      secondaryColor: seed.secondaryColor,
-      accentColor: seed.accentColor,
-      kitPattern: seed.kitPattern,
-      budget: seed.division === 1 ? 25_000_000 : seed.division === 2 ? 6_500_000 : 1_800_000,
+      primaryColor: isUser && opts.primaryColor ? opts.primaryColor : seed.primaryColor,
+      secondaryColor: isUser && opts.secondaryColor ? opts.secondaryColor : seed.secondaryColor,
+      accentColor: isUser && opts.accentColor ? opts.accentColor : seed.accentColor,
+      kitPattern: isUser && opts.kitPattern ? opts.kitPattern : seed.kitPattern,
+      budget: seed.division === 1 ? 35_000_000 : seed.division === 2 ? 12_000_000 : 3_200_000,
       reputation: seed.reputation,
       facilities: {
-        training: seed.division === 1 ? 4 : seed.division === 2 ? 3 : isUser ? 2 : 2,
+        training: seed.division === 1 ? 4 : seed.division === 2 ? 3 : 2,
         youth: seed.division === 1 ? 4 : seed.division === 2 ? 2 : isUser ? 2 : 1,
         scouting: seed.division === 1 ? 4 : seed.division === 2 ? 2 : 2,
         medical: seed.division === 1 ? 4 : seed.division === 2 ? 2 : 2,
@@ -472,35 +467,53 @@ export function createNewGame(customClubName?: string): GameState {
       stats: { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, points: 0, form: [] },
     };
 
-    // First-team squad (19 players)
-    SQUAD_POSITIONS.forEach((pos, idx) => {
-      const variance = randInt(-4, 5);
+    // 1) Add real seeded players first
+    const filledFirstTeamPositions: Position[] = [];
+    let seededYouthCount = 0;
+    for (const rSeed of seed.roster) {
+      const rp = createRealSeededPlayer(clubId, rSeed, isUser);
+      players[rp.id] = rp;
+      if (rp.isYouth) {
+        seededYouthCount += 1;
+      } else {
+        filledFirstTeamPositions.push(rp.position);
+      }
+    }
+
+    // 2) Fill remaining squad slots so every club has a complete balanced 19-man 1st team
+    const remainingPositions = [...SQUAD_POSITIONS];
+    for (const pos of filledFirstTeamPositions) {
+      const idx = remainingPositions.indexOf(pos);
+      if (idx !== -1) remainingPositions.splice(idx, 1);
+    }
+
+    remainingPositions.forEach((pos, idx) => {
+      const variance = randInt(-4, 3);
       const p = generatePlayer({
         clubId,
         position: pos,
-        targetOvr: divBaseOvr + variance + (isUser && idx === 17 ? 4 : 0),
-        jerseyNumber: idx + 1,
+        targetOvr: divBaseOvr + variance,
+        jerseyNumber: 25 + idx,
         isYouth: false,
       });
       p.scoutedAccuracy = isUser ? 100 : randInt(35, 65);
       players[p.id] = p;
     });
 
-    // Youth Academy prospects (user gets 6 exciting prospects, AI gets 3)
-    const youthCount = isUser ? 6 : 3;
-    for (let y = 0; y < youthCount; y++) {
+    // 3) Youth Academy prospects (user gets 6 total, AI gets 3)
+    const targetYouth = isUser ? 6 : 3;
+    for (let y = seededYouthCount; y < targetYouth; y++) {
       const pos = YOUTH_POSITIONS[y % YOUTH_POSITIONS.length];
       const yp = generatePlayer({
         clubId,
         position: pos,
-        targetOvr: divBaseOvr - randInt(5, 11),
+        targetOvr: divBaseOvr - randInt(6, 12),
         age: randInt(16, 18),
         isYouth: true,
-        jerseyNumber: 30 + y,
+        jerseyNumber: 31 + y,
       });
-      // Give user at least 2 high-potential wonderkids to nurture!
-      if (isUser && y < 2) {
-        yp.hidden.potential = randInt(82, 92);
+      if (isUser && y < 3) {
+        yp.hidden.potential = randInt(83, 92);
         if (!yp.traits.includes('원더키드')) yp.traits.unshift('원더키드');
         yp.marketValue = calculateMarketValue(yp.ovr, yp.hidden.potential, yp.age);
       }
@@ -523,16 +536,21 @@ export function createNewGame(customClubName?: string): GameState {
     fixtures.push(...generateDivisionFixtures(div, ids, 1));
   });
 
-  // Curate initial transfer market list (24 interesting players from other clubs)
+  // Prioritize real star players on the initial transfer market!
   const otherPlayers = Object.values(players).filter((p) => p.clubId !== userClubId && !p.isYouth);
-  const transferMarketIds = otherPlayers
-    .sort(() => Math.random() - 0.5)
-    .slice(0, 28)
-    .map((p) => p.id);
+  const realStars = otherPlayers.filter((p) => Boolean(p.appearance.realSearchName));
+  const others = otherPlayers.filter((p) => !p.appearance.realSearchName);
+  const transferMarketIds = [
+    ...realStars.sort(() => Math.random() - 0.5).slice(0, 22),
+    ...others.sort(() => Math.random() - 0.5).slice(0, 10),
+  ].map((p) => p.id);
+
+  const managerName = opts.managerName?.trim() || '감독';
 
   return {
-    version: 1,
+    version: 2,
     clubCreatedAt: Date.now(),
+    managerName,
     season: 1,
     week: 1,
     totalWeeks: 14,
@@ -551,8 +569,8 @@ export function createNewGame(customClubName?: string): GameState {
         season: 1,
         week: 1,
         category: 'BOARD',
-        title: '감독 취임을 환영합니다! 시즌 1 개막',
-        body: '3부 리그(APEX 내셔널 리그)에서 구단의 새로운 역사를 써 내려갈 시간입니다. 유스 아카데미의 원더키드들을 육성하고 상위 2위 안에 들어 2부 리그 승격을 노려보세요!',
+        title: `${managerName} 감독 취임을 환영합니다! 시즌 1 개막`,
+        body: `3부 리그(APEX 내셔널 리그)에서 ${clubs[userClubId].name}의 새로운 역사가 시작됩니다. 손흥민·이강인·음바페·홀란드 등 세계 최고의 선수들이 뛰는 1부 리그 승격을 향해 도전하세요!`,
         read: false,
       },
       {
@@ -561,7 +579,7 @@ export function createNewGame(customClubName?: string): GameState {
         week: 1,
         category: 'YOUTH',
         title: '유스 아카데미 스카우트 리포트 도착',
-        body: '유스 팀에 잠재력이 뛰어난 유망주 6명이 대기 중입니다. [훈련 & 아카데미] 탭에서 1군 승격과 베테랑 멘토링을 배정해 보세요.',
+        body: '양민혁, 김지수 등 잠재력이 뛰어난 유망주 6명이 유스 아카데미에 대기 중입니다. [훈련 & 아카데미] 탭에서 1군 승격과 멘토링을 배정해 보세요.',
         read: false,
       },
     ],

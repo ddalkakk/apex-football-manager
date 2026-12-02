@@ -53,7 +53,13 @@ export const SquadTacticsView: React.FC<SquadTacticsViewProps> = ({
 }) => {
   const [selectedSlotIdx, setSelectedSlotIdx] = useState<number | null>(null);
   const [selectedSquadPlayerId, setSelectedSquadPlayerId] = useState<string | null>(null);
+  const [recentDropSlot, setRecentDropSlot] = useState<number | null>(null);
   const [sortBy, setSortBy] = useState<'pos' | 'ovr' | 'age' | 'stamina'>('pos');
+
+  const triggerDropRipple = (idx: number) => {
+    setRecentDropSlot(idx);
+    window.setTimeout(() => setRecentDropSlot((cur) => (cur === idx ? null : cur)), 650);
+  };
 
   const firstTeam = Object.values(state.players)
     .filter((p) => p.clubId === userClub.id && !p.isYouth)
@@ -78,12 +84,14 @@ export const SquadTacticsView: React.FC<SquadTacticsViewProps> = ({
     if (selectedSquadPlayerId) {
       onSwapPlayers({ type: 'squad', playerId: selectedSquadPlayerId }, { type: 'slot', index: idx });
       setSelectedSquadPlayerId(null);
-      setSelectedSlotIdx(idx);
+      setSelectedSlotIdx(null);
+      triggerDropRipple(idx);
       return;
     }
     if (selectedSlotIdx !== null && selectedSlotIdx !== idx) {
       onSwapPlayers({ type: 'slot', index: selectedSlotIdx }, { type: 'slot', index: idx });
       setSelectedSlotIdx(null);
+      triggerDropRipple(idx);
       return;
     }
     setSelectedSlotIdx(selectedSlotIdx === idx ? null : idx);
@@ -92,9 +100,11 @@ export const SquadTacticsView: React.FC<SquadTacticsViewProps> = ({
   const handleSquadSwapClick = (player: Player) => {
     if (player.injuryWeeks > 0) return;
     if (selectedSlotIdx !== null) {
-      onSwapPlayers({ type: 'slot', index: selectedSlotIdx }, { type: 'squad', playerId: player.id });
+      const targetIdx = selectedSlotIdx;
+      onSwapPlayers({ type: 'slot', index: targetIdx }, { type: 'squad', playerId: player.id });
       setSelectedSlotIdx(null);
       setSelectedSquadPlayerId(null);
+      triggerDropRipple(targetIdx);
       return;
     }
     setSelectedSquadPlayerId(selectedSquadPlayerId === player.id ? null : player.id);
@@ -161,11 +171,12 @@ export const SquadTacticsView: React.FC<SquadTacticsViewProps> = ({
             </span>
           </div>
 
+          <div className="pitch-3d-wrap">
           <div
-            className="relative w-full aspect-[16/10] rounded-xl overflow-hidden border border-emerald-500/30 select-none"
+            className="pitch-3d-board pitch-surface relative w-full aspect-[16/10] rounded-2xl overflow-hidden border-2 border-emerald-600/40 select-none"
             style={{
               background:
-                'repeating-linear-gradient(90deg, #0d3b26 0px, #0d3b26 8%, #10452d 8%, #10452d 16%)',
+                'repeating-linear-gradient(90deg, #0f5132 0px, #0f5132 8%, #14633e 8%, #14633e 16%)',
             }}
           >
             {/* Pitch SVG lines */}
@@ -201,9 +212,12 @@ export const SquadTacticsView: React.FC<SquadTacticsViewProps> = ({
                   onClick={() => handleSlotClick(slot.slotIndex)}
                   style={{ left: `${slot.x}%`, top: `${slot.y}%` }}
                   className={`absolute -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer transition-transform ${
-                    isSelected ? 'scale-110 z-20' : 'hover:scale-105 z-10'
+                    isSelected ? 'animate-token-lift z-20' : 'hover:scale-108 z-10'
                   }`}
                 >
+                  {recentDropSlot === slot.slotIndex && (
+                    <span className="pointer-events-none absolute top-5 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full border-2 border-emerald-300 animate-drop-ripple" />
+                  )}
                   <div
                     className={`relative rounded-full p-0.5 shadow-xl transition-all ${
                       isSelected
@@ -259,6 +273,7 @@ export const SquadTacticsView: React.FC<SquadTacticsViewProps> = ({
                 </button>
               );
             })}
+          </div>
           </div>
 
           {/* Quick Bench Bar */}

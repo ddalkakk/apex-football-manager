@@ -19,6 +19,7 @@ import {
 } from '../../types/game';
 import { LiveMatchOutcome, simulateQuickMatch } from '../../engine/simulation';
 import { ClubBadge } from '../shared/ClubBadge';
+import { PlayerAvatar } from '../shared/PlayerAvatar';
 
 interface MatchDayViewProps {
   state: GameState;
@@ -129,7 +130,13 @@ export const MatchDayView: React.FC<MatchDayViewProps> = ({
       text: `🏟️ ${homeClub.name} vs ${awayClub.name} 경기가 곧 킥오프됩니다!`,
     },
   ]);
-  const [goalBanner, setGoalBanner] = useState<{ teamName: string; scorerName: string; color: string } | null>(null);
+  const [goalBanner, setGoalBanner] = useState<{
+    teamName: string;
+    scorerName: string;
+    scorerPlayer: Player;
+    club: Club;
+    color: string;
+  } | null>(null);
 
   // Refs to access latest state inside interval cleanly
   const stateRef = useRef({
@@ -288,6 +295,8 @@ export const MatchDayView: React.FC<MatchDayViewProps> = ({
           setGoalBanner({
             teamName: atkClub.name,
             scorerName: shooter.player.name,
+            scorerPlayer: shooter.player,
+            club: atkClub,
             color: atkClub.primaryColor,
           });
           window.setTimeout(() => setGoalBanner(null), 2400);
@@ -508,7 +517,12 @@ export const MatchDayView: React.FC<MatchDayViewProps> = ({
 
         <div className="relative flex flex-col items-center">
           <div className="flex items-center gap-5 bg-slate-950/90 border border-slate-700/80 rounded-2xl px-6 py-2.5 shadow-inner">
-            <span className="text-3xl sm:text-4xl font-black text-white tabular-nums">{homeGoals}</span>
+            <span
+              key={`hg-${homeGoals}`}
+              className="animate-score-flip inline-block text-3xl sm:text-4xl font-black text-white tabular-nums"
+            >
+              {homeGoals}
+            </span>
             <div className="flex flex-col items-center">
               <span
                 className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black tabular-nums border ${
@@ -525,7 +539,12 @@ export const MatchDayView: React.FC<MatchDayViewProps> = ({
                 {isFinished ? 'FT' : `${minute}'`}
               </span>
             </div>
-            <span className="text-3xl sm:text-4xl font-black text-white tabular-nums">{awayGoals}</span>
+            <span
+              key={`ag-${awayGoals}`}
+              className="animate-score-flip inline-block text-3xl sm:text-4xl font-black text-white tabular-nums"
+            >
+              {awayGoals}
+            </span>
           </div>
 
           {/* Playback Controls */}
@@ -587,10 +606,10 @@ export const MatchDayView: React.FC<MatchDayViewProps> = ({
         {/* 2D Live Pitch */}
         <div className="xl:col-span-8 space-y-4">
           <div
-            className="relative w-full aspect-[16/10] rounded-2xl overflow-hidden border-2 border-emerald-500/35 shadow-2xl select-none"
+            className="pitch-surface relative w-full aspect-[16/10] rounded-2xl overflow-hidden border-2 border-emerald-500/40 shadow-2xl select-none"
             style={{
               background:
-                'repeating-linear-gradient(90deg, #0c3d26 0px, #0c3d26 8%, #10492e 8%, #10492e 16%)',
+                'repeating-linear-gradient(90deg, #0f5132 0px, #0f5132 8%, #14633e 8%, #14633e 16%)',
             }}
           >
             {/* Pitch markings */}
@@ -656,16 +675,42 @@ export const MatchDayView: React.FC<MatchDayViewProps> = ({
               <div className="w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-900 shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
             </div>
 
-            {/* Goal Celebration Banner */}
+            {/* Kinetic Broadcast Goal Pop-Out Celebration + Spark Burst */}
             {goalBanner && (
               <div className="absolute inset-0 flex items-center justify-center z-30 pointer-events-none">
+                {/* 12 Radial Spark Particles */}
+                {Array.from({ length: 12 }).map((_, i) => {
+                  const angle = (i / 12) * Math.PI * 2;
+                  const dist = 95 + (i % 3) * 32;
+                  const tx = `${Math.round(Math.cos(angle) * dist)}px`;
+                  const ty = `${Math.round(Math.sin(angle) * dist)}px`;
+                  return (
+                    <span
+                      key={i}
+                      style={{ '--tx': tx, '--ty': ty } as React.CSSProperties}
+                      className={`animate-spark-fly absolute w-2.5 h-2.5 rounded-sm ${
+                        i % 3 === 0 ? 'bg-amber-300' : i % 3 === 1 ? 'bg-emerald-400' : 'bg-white'
+                      }`}
+                    />
+                  );
+                })}
                 <div
-                  className="animate-goal-pop px-8 py-4 rounded-2xl border-2 border-amber-300 shadow-2xl text-center backdrop-blur-md"
-                  style={{ backgroundColor: 'rgba(11, 17, 32, 0.92)' }}
+                  className="animate-goal-pop relative flex items-center gap-4 px-7 py-4 rounded-2xl border-2 border-amber-300 shadow-2xl backdrop-blur-md"
+                  style={{ backgroundColor: 'rgba(11, 17, 32, 0.94)' }}
                 >
-                  <div className="text-xs font-black tracking-widest text-amber-400 uppercase">GOAL!!</div>
-                  <div className="text-2xl font-black text-white mt-0.5">{goalBanner.scorerName}</div>
-                  <div className="text-xs text-emerald-300 font-bold mt-0.5">{goalBanner.teamName}</div>
+                  <div className="-mt-10 -mb-2 shrink-0 drop-shadow-2xl">
+                    <PlayerAvatar
+                      appearance={goalBanner.scorerPlayer.appearance}
+                      club={goalBanner.club}
+                      size={78}
+                      preferCutout
+                    />
+                  </div>
+                  <div className="text-left">
+                    <div className="text-[11px] font-black tracking-widest text-amber-400 uppercase">GOAL!!</div>
+                    <div className="text-2xl font-black text-white keep-white leading-tight">{goalBanner.scorerName}</div>
+                    <div className="text-xs text-emerald-300 keep-white font-bold mt-0.5">{goalBanner.teamName}</div>
+                  </div>
                 </div>
               </div>
             )}
