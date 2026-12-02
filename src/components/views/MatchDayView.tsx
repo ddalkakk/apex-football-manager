@@ -44,6 +44,13 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
+function getRatingPillClass(rating: number): string {
+  if (rating >= 8.0) return 'bg-cyan-500/20 text-cyan-300 border-cyan-400/50';
+  if (rating >= 7.0) return 'bg-emerald-500/20 text-emerald-300 border-emerald-400/45';
+  if (rating >= 6.2) return 'bg-amber-500/20 text-amber-300 border-amber-400/40';
+  return 'bg-rose-500/20 text-rose-300 border-rose-400/45';
+}
+
 export const MatchDayView: React.FC<MatchDayViewProps> = ({
   state,
   fixture,
@@ -112,6 +119,8 @@ export const MatchDayView: React.FC<MatchDayViewProps> = ({
 
   const [ballPos, setBallPos] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
   const [possessionSide, setPossessionSide] = useState<'HOME' | 'AWAY'>('HOME');
+  // Sofascore-style Match Momentum (-100..+100 per minute; positive = Home, negative = Away)
+  const [momentumHistory, setMomentumHistory] = useState<{ minute: number; value: number; goal?: 'HOME' | 'AWAY' }[]>([]);
   const [events, setEvents] = useState<MatchEventSummary[]>([
     {
       minute: 0,
@@ -328,6 +337,18 @@ export const MatchDayView: React.FC<MatchDayViewProps> = ({
 
       setBallPos({ x: newBallX, y: newBallY });
 
+      // Record momentum tick for Sofascore-style pressure wave graph
+      const momMag = scorerId ? 95 : gkSaveId ? 72 : Math.round(24 + Math.random() * 44);
+      const momVal = nextPoss === 'HOME' ? momMag : -momMag;
+      setMomentumHistory((prev) => [
+        ...prev,
+        {
+          minute: nextMin,
+          value: momVal,
+          goal: scorerId ? atkSide : undefined,
+        },
+      ]);
+
       // Update player positions, stamina, ratings
       const shiftStarters = (list: SimPlayerState[], isHome: boolean) => {
         const isUserSide = isHome ? userIsHome : !userIsHome;
@@ -466,25 +487,45 @@ export const MatchDayView: React.FC<MatchDayViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Broadcast Scoreboard */}
-      <div className="panel-card rounded-2xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-3 flex-1 justify-end md:justify-start">
-          <ClubBadge club={homeClub} size={44} />
+      {/* Broadcast Scoreboard (FotMob / Sofascore Hero) */}
+      <div className="panel-card rounded-2xl p-4 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-4">
+        <div
+          className="pointer-events-none absolute -left-16 -top-16 w-48 h-48 rounded-full blur-3xl opacity-20"
+          style={{ backgroundColor: homeClub.primaryColor }}
+        />
+        <div
+          className="pointer-events-none absolute -right-16 -top-16 w-48 h-48 rounded-full blur-3xl opacity-20"
+          style={{ backgroundColor: awayClub.primaryColor }}
+        />
+
+        <div className="relative flex items-center gap-3 flex-1 justify-end md:justify-start">
+          <ClubBadge club={homeClub} size={48} />
           <div>
-            <div className="text-[10px] text-slate-400 uppercase font-bold">HOME</div>
+            <div className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">HOME</div>
             <div className="text-sm sm:text-base font-extrabold text-white">{homeClub.name}</div>
           </div>
         </div>
 
-        <div className="flex flex-col items-center">
-          <div className="flex items-center gap-4 bg-slate-950 border border-slate-700/80 rounded-xl px-5 py-2">
-            <span className="text-3xl font-black text-white tabular-nums">{homeGoals}</span>
+        <div className="relative flex flex-col items-center">
+          <div className="flex items-center gap-5 bg-slate-950/90 border border-slate-700/80 rounded-2xl px-6 py-2.5 shadow-inner">
+            <span className="text-3xl sm:text-4xl font-black text-white tabular-nums">{homeGoals}</span>
             <div className="flex flex-col items-center">
-              <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs font-black tabular-nums">
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-black tabular-nums border ${
+                  isFinished
+                    ? 'bg-slate-800 border-slate-700 text-slate-200'
+                    : isPlaying
+                      ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
+                      : 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+                }`}
+              >
+                {!isFinished && isPlaying && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-live-dot" />
+                )}
                 {isFinished ? 'FT' : `${minute}'`}
               </span>
             </div>
-            <span className="text-3xl font-black text-white tabular-nums">{awayGoals}</span>
+            <span className="text-3xl sm:text-4xl font-black text-white tabular-nums">{awayGoals}</span>
           </div>
 
           {/* Playback Controls */}
@@ -630,6 +671,60 @@ export const MatchDayView: React.FC<MatchDayViewProps> = ({
             )}
           </div>
 
+          {/* Sofascore-style Match Momentum Wave Chart */}
+          <div className="panel-card rounded-2xl p-3.5">
+            <div className="flex items-center justify-between text-[11px] mb-2">
+              <span className="font-bold text-slate-300">경기 주도권 흐름 (Match Momentum)</span>
+              <div className="flex items-center gap-3 text-[10px]">
+                <span className="inline-flex items-center gap-1 text-emerald-300 font-bold">
+                  <span className="w-2 h-2 rounded-sm bg-emerald-400" /> {homeClub.shortName}
+                </span>
+                <span className="inline-flex items-center gap-1 text-sky-300 font-bold">
+                  <span className="w-2 h-2 rounded-sm bg-sky-400" /> {awayClub.shortName}
+                </span>
+              </div>
+            </div>
+            <div className="relative h-14 bg-slate-950/80 border border-slate-800/80 rounded-xl overflow-hidden px-1.5">
+              {/* Centerline & Half-time marker */}
+              <div className="absolute inset-x-0 top-1/2 h-px bg-slate-700/70 pointer-events-none" />
+              <div className="absolute inset-y-0 left-1/2 w-px border-l border-dashed border-slate-700/60 pointer-events-none" />
+              <div className="h-full grid items-center gap-[1px]" style={{ gridTemplateColumns: 'repeat(90, minmax(0, 1fr))' }}>
+                {Array.from({ length: 90 }).map((_, idx) => {
+                  const tick = momentumHistory[idx];
+                  if (!tick) return <div key={idx} className="h-full" />;
+                  const pct = Math.max(12, Math.abs(tick.value) * 0.46);
+                  const isHomeMom = tick.value >= 0;
+                  return (
+                    <div key={idx} className="relative h-full flex flex-col justify-center">
+                      <div
+                        className={`w-full rounded-[1px] transition-all ${
+                          isHomeMom ? 'bg-emerald-400/85' : 'bg-sky-400/85'
+                        }`}
+                        style={{
+                          height: `${pct}%`,
+                          transform: isHomeMom ? 'translateY(-50%)' : 'translateY(50%)',
+                        }}
+                      />
+                      {tick.goal && (
+                        <span
+                          className={`absolute left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-amber-300 ring-2 ring-slate-950 ${
+                            tick.goal === 'HOME' ? 'top-0.5' : 'bottom-0.5'
+                          }`}
+                          title={`${tick.minute}' GOAL`}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="flex justify-between text-[9px] text-slate-500 mt-1 px-1 tabular-nums">
+              <span>0&apos;</span>
+              <span>HT 45&apos;</span>
+              <span>90&apos;</span>
+            </div>
+          </div>
+
           {/* Post-Match MOM & Ratings Summary */}
           {isFinished && (() => {
             const allPlayers = [...homeStarters, ...awayStarters];
@@ -656,9 +751,11 @@ export const MatchDayView: React.FC<MatchDayViewProps> = ({
                     .map((s) => (
                       <div key={s.player.id} className="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-xs">
                         <div className="font-bold text-slate-100 truncate">{s.player.name}</div>
-                        <div className="flex items-center justify-between mt-1 text-[11px] tabular-nums">
+                        <div className="flex items-center justify-between mt-1.5 text-[11px] tabular-nums">
                           <span className="text-slate-400">{s.player.position}</span>
-                          <span className="font-black text-emerald-400">{s.rating.toFixed(1)}</span>
+                          <span className={`px-1.5 py-0.5 rounded-md border font-black text-[10px] ${getRatingPillClass(s.rating)}`}>
+                            {s.rating.toFixed(1)}
+                          </span>
                         </div>
                       </div>
                     ))}

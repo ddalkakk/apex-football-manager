@@ -182,7 +182,7 @@ export const SquadTacticsView: React.FC<SquadTacticsViewProps> = ({
               <rect x="928" y="232" width="52" height="160" fill="none" stroke="#e2f8ec" strokeWidth="3" />
             </svg>
 
-            {/* Players on Pitch */}
+            {/* Players on Pitch (FM26 Style Face + Role Nodes) */}
             {userClub.lineup.map((slot) => {
               const player = slot.playerId ? state.players[slot.playerId] : null;
               const isSelected = selectedSlotIdx === slot.slotIndex;
@@ -205,30 +205,51 @@ export const SquadTacticsView: React.FC<SquadTacticsViewProps> = ({
                   }`}
                 >
                   <div
-                    className={`relative w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center font-black text-xs sm:text-sm shadow-lg border-2 transition-all ${
+                    className={`relative rounded-full p-0.5 shadow-xl transition-all ${
                       isSelected
-                        ? 'ring-4 ring-amber-400/60 border-amber-300'
-                        : 'border-white/80'
+                        ? 'ring-4 ring-amber-400/70 bg-amber-400'
+                        : 'bg-white/75 group-hover:bg-emerald-400'
                     }`}
-                    style={{
-                      backgroundColor: slot.position === 'GK' ? '#f59e0b' : userClub.primaryColor,
-                      color: '#ffffff',
-                    }}
                   >
-                    {player ? player.ovr : '?'}
+                    {player ? (
+                      <PlayerAvatar
+                        appearance={player.appearance}
+                        club={
+                          slot.position === 'GK'
+                            ? { primaryColor: '#f59e0b', secondaryColor: '#1e293b', accentColor: '#fef08a' }
+                            : userClub
+                        }
+                        size={40}
+                        className="border-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-full bg-slate-900 flex items-center justify-center text-xs font-black text-slate-400">
+                        ?
+                      </div>
+                    )}
+
+                    {/* OVR Pill */}
+                    {player && (
+                      <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-md bg-slate-950 border border-emerald-400/70 text-[10px] font-black text-emerald-300 tabular-nums shadow">
+                        {player.ovr}
+                      </span>
+                    )}
+
+                    {/* Familiarity Dot */}
                     {player && (
                       <span
-                        className={`absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border border-slate-950 ${famColor}`}
+                        className={`absolute -top-0.5 -left-0.5 w-3 h-3 rounded-full border-2 border-slate-950 ${famColor}`}
                         title={`포지션 적합도 ${fam}%`}
                       />
                     )}
                   </div>
-                  <div className="mt-1 px-1.5 py-0.5 rounded bg-slate-950/85 border border-slate-700/80 text-[10px] font-bold text-white whitespace-nowrap max-w-[84px] truncate shadow">
+
+                  <div className="mt-1.5 px-1.5 py-0.5 rounded-md bg-slate-950/90 border border-slate-700/80 text-[10px] font-bold text-white whitespace-nowrap max-w-[92px] truncate shadow-md">
                     <span className="text-emerald-300 mr-1">{slot.position}</span>
                     {player ? player.name : '공석'}
                   </div>
                   {player && (
-                    <div className="w-12 h-1 bg-slate-900 rounded-full overflow-hidden mt-0.5 border border-slate-800">
+                    <div className="w-12 h-1 bg-slate-900/90 rounded-full overflow-hidden mt-0.5 border border-slate-800">
                       <div
                         className={`h-full ${player.stamina < 65 ? 'bg-rose-400' : 'bg-emerald-400'}`}
                         style={{ width: `${Math.round(player.stamina)}%` }}

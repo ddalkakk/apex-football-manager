@@ -125,14 +125,32 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Left 2 cols: Next Match + Training Highlights + News */}
         <div className="lg:col-span-2 space-y-5">
-          {/* Next Match Card */}
+          {/* Next Match Card (FotMob / FM26 Hero Style) */}
           <div className="panel-card rounded-2xl p-5 relative overflow-hidden">
-            <div className="flex items-center justify-between mb-4">
+            {homeClub && awayClub && (
+              <>
+                <div
+                  className="pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full blur-3xl opacity-15"
+                  style={{ backgroundColor: homeClub.primaryColor }}
+                />
+                <div
+                  className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full blur-3xl opacity-15"
+                  style={{ backgroundColor: awayClub.primaryColor }}
+                />
+              </>
+            )}
+
+            <div className="relative flex items-center justify-between mb-3">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-400">
-                  SEASON {state.season} · ROUND {state.week} / {state.totalWeeks}
-                </span>
-                <h2 className="text-lg font-extrabold text-white mt-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-black uppercase tracking-wider text-emerald-300">
+                    {state.phase === 'MATCH_DAY' && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-live-dot" />
+                    )}
+                    SEASON {state.season} · ROUND {state.week} / {state.totalWeeks}
+                  </span>
+                </div>
+                <h2 className="text-lg font-extrabold text-white mt-1.5">
                   {state.phase === 'SEASON_END'
                     ? '시즌 종료 — 최종 결산 대기 중'
                     : state.phase === 'WEEK_PREP'
@@ -142,36 +160,86 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
               <button
                 onClick={() => onNavigate('squad')}
-                className="text-xs text-slate-300 hover:text-emerald-400 inline-flex items-center gap-1 transition-colors"
+                className="text-xs text-slate-300 hover:text-emerald-400 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-slate-800 hover:border-emerald-500/40 transition-colors cursor-pointer"
               >
                 전술 점검 <ChevronRight size={14} />
               </button>
             </div>
 
+            {/* Season progress bar */}
+            <div className="relative mb-4">
+              <div className="h-1 w-full bg-slate-800/80 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-emerald-500 to-sky-400 rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min(100, Math.round((state.week / state.totalWeeks) * 100))}%` }}
+                />
+              </div>
+            </div>
+
             {homeClub && awayClub && state.phase !== 'SEASON_END' ? (
-              <div className="bg-slate-950/70 border border-slate-800/80 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-3 flex-1 justify-end sm:justify-start">
-                  <ClubBadge club={homeClub} size={48} />
+              <div className="relative bg-slate-950/75 border border-slate-800/90 rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 flex-1 justify-end sm:justify-start">
+                  <ClubBadge club={homeClub} size={52} />
                   <div>
-                    <div className="text-[10px] uppercase tracking-wider text-slate-400">HOME</div>
-                    <div className="font-bold text-white text-sm sm:text-base">{homeClub.name}</div>
-                    <div className="text-xs text-emerald-400 tabular-nums">선발 평균 OVR {getTeamAvgOvr(homeClub.id)}</div>
+                    <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">HOME</div>
+                    <div className="font-extrabold text-white text-sm sm:text-base">{homeClub.name}</div>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-[11px] font-bold text-emerald-400 tabular-nums">
+                        XI OVR {getTeamAvgOvr(homeClub.id)}
+                      </span>
+                      <div className="flex gap-0.5">
+                        {homeClub.stats.form.slice(-5).map((f, i) => (
+                          <span
+                            key={i}
+                            className={`w-3.5 h-3.5 rounded text-[9px] font-black inline-flex items-center justify-center ${
+                              f === 'W'
+                                ? 'bg-emerald-500/25 text-emerald-300'
+                                : f === 'D'
+                                  ? 'bg-amber-500/25 text-amber-300'
+                                  : 'bg-rose-500/25 text-rose-300'
+                            }`}
+                          >
+                            {f}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex flex-col items-center px-3">
-                  <span className="text-xs font-black tracking-widest text-slate-500">VS</span>
-                  <span className="text-[11px] text-slate-400 mt-0.5">{userClub.formation}</span>
+                <div className="flex flex-col items-center px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                  <span className="text-xs font-black tracking-widest text-slate-300">VS</span>
+                  <span className="text-[10px] text-emerald-400 font-bold mt-0.5">{userClub.formation}</span>
                 </div>
 
-                <div className="flex items-center gap-3 flex-1 justify-start sm:justify-end text-left sm:text-right">
+                <div className="flex items-center gap-3.5 flex-1 justify-start sm:justify-end text-left sm:text-right">
                   <div className="order-2 sm:order-1">
-                    <div className="text-[10px] uppercase tracking-wider text-slate-400">AWAY</div>
-                    <div className="font-bold text-white text-sm sm:text-base">{awayClub.name}</div>
-                    <div className="text-xs text-sky-400 tabular-nums">선발 평균 OVR {getTeamAvgOvr(awayClub.id)}</div>
+                    <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">AWAY</div>
+                    <div className="font-extrabold text-white text-sm sm:text-base">{awayClub.name}</div>
+                    <div className="flex items-center justify-start sm:justify-end gap-2 mt-1">
+                      <div className="flex gap-0.5">
+                        {awayClub.stats.form.slice(-5).map((f, i) => (
+                          <span
+                            key={i}
+                            className={`w-3.5 h-3.5 rounded text-[9px] font-black inline-flex items-center justify-center ${
+                              f === 'W'
+                                ? 'bg-emerald-500/25 text-emerald-300'
+                                : f === 'D'
+                                  ? 'bg-amber-500/25 text-amber-300'
+                                  : 'bg-rose-500/25 text-rose-300'
+                            }`}
+                          >
+                            {f}
+                          </span>
+                        ))}
+                      </div>
+                      <span className="text-[11px] font-bold text-sky-400 tabular-nums">
+                        XI OVR {getTeamAvgOvr(awayClub.id)}
+                      </span>
+                    </div>
                   </div>
                   <div className="order-1 sm:order-2">
-                    <ClubBadge club={awayClub} size={48} />
+                    <ClubBadge club={awayClub} size={52} />
                   </div>
                 </div>
               </div>

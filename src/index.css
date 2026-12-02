@@ -7,7 +7,10 @@
 
   body {
     font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #0b1120;
+    background-color: #090d16;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.08), transparent),
+      radial-gradient(ellipse 60% 40% at 100% 0%, rgba(56, 189, 248, 0.05), transparent);
     color: #f1f5f9;
     overflow-x: hidden;
   }
@@ -24,23 +27,52 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #0b1120;
+  background: #090d16;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #24324a;
+  background: #233047;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #33486b;
+  background: #364a6e;
 }
 
-/* Subtle glass card */
+/* Elevated FM26/Sofascore-inspired surface card with top specular hairline */
 .panel-card {
-  background: linear-gradient(180deg, rgba(19, 29, 49, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
-  border: 1px solid rgba(51, 65, 85, 0.55);
-  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.65);
+  background: linear-gradient(180deg, rgba(22, 31, 49, 0.92) 0%, rgba(14, 21, 36, 0.96) 100%);
+  border: 1px solid rgba(51, 65, 85, 0.5);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.055),
+    0 10px 28px -14px rgba(0, 0, 0, 0.72);
+}
+
+.panel-card-interactive {
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+
+.panel-card-interactive:hover {
+  border-color: rgba(16, 185, 129, 0.35);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+    0 14px 32px -14px rgba(0, 0, 0, 0.85);
+}
+
+/* Live pulsing status dot */
+@keyframes livePulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+.animate-live-dot {
+  animation: livePulse 1.4s ease-in-out infinite;
 }
 
 @keyframes goalPop {
